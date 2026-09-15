@@ -23,11 +23,24 @@ const TRIGGERS_GAMBLING = [
   { id: "winitback",  label: "Win it back"       },
   { id: "cracked",    label: "Cracked the code"  },
   { id: "event",      label: "Event driven"      },
-  { id: "challenge",  label: "Challenge"         },
+  { id: "challenge",  label: "Challenge/Prove it"},
   { id: "thefix",     label: "Financial Fantasy" },
   { id: "easymoney",  label: "Account Availability" },
   { id: "cashneed",   label: "Cash is King"      },
-  { id: "proveit",    label: "Prove it/worth"    },
+  { id: "toofargone", label: "Too far gone"      },
+];
+
+const STOPPERS = [
+  { id: "streak",      label: "Streak"                    },
+  { id: "notgoodbet",  label: "Not a strong enough bet"   },
+  { id: "busy",        label: "Busy"                      },
+  { id: "accountable", label: "Accountability"            },
+  { id: "finreal",     label: "Financial reality"         },
+  { id: "lifetloss",   label: "Lifetime losses"           },
+  { id: "walkedaway",  label: "Walked away"               },
+  { id: "timeran",     label: "Time ran out"              },
+  { id: "calledsomeo", label: "Called someone"            },
+  { id: "dontreally",  label: "Don't really want to bet"  },
 ];
 
 const START_DATE  = "2026-06-22";
@@ -184,6 +197,13 @@ function App() {
       const ex = p[dateStr] || { gfd:false, cats:[], urge:true, triggers:[] };
       const triggers = ex.triggers?.includes(tid) ? ex.triggers.filter(t=>t!==tid) : [...(ex.triggers||[]), tid];
       return { ...p, [dateStr]: { ...ex, triggers } };
+    });
+  }
+  function toggleStopper(dateStr, sid) {
+    setLogs(p => {
+      const ex = p[dateStr] || { gfd:false, cats:[], urge:true, triggers:[], stoppers:[] };
+      const stoppers = ex.stoppers?.includes(sid) ? ex.stoppers.filter(s=>s!==sid) : [...(ex.stoppers||[]), sid];
+      return { ...p, [dateStr]: { ...ex, stoppers } };
     });
   }
 
@@ -476,6 +496,28 @@ function App() {
                   );
                 })}
               </div>
+
+              {/* What stopped me — setup flow */}
+              {(!slog.cats || slog.cats.length === 0) && (
+                <>
+                  <div style={{ height:1, background:C.border, margin:"4px 0 14px" }}/>
+                  <div style={base.label}>What stopped me?</div>
+                  <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:6, marginBottom:14 }}>
+                    {STOPPERS.map(s=>{
+                      const active = slog.stoppers?.includes(s.id);
+                      return (
+                        <button key={s.id} onClick={()=>toggleStopper(sk,s.id)}
+                          style={{ padding:"9px 12px", borderRadius:9,
+                            border:`1px solid ${active?C.green:C.border}`,
+                            background:active?C.greenDim:C.card, color:active?C.green:C.muted2,
+                            fontSize:11, fontWeight:active?600:400, cursor:"pointer", textAlign:"left" }}>
+                          {s.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
 
               {/* Notes */}
               <div style={{ height:1, background:C.border, margin:"4px 0 14px" }}/>
@@ -864,6 +906,28 @@ function App() {
                       );
                     })}
                   </div>
+
+                  {/* What stopped me — only when urge=yes but didn't gamble */}
+                  {(!tlog.cats || tlog.cats.length === 0) && (
+                    <>
+                      <div style={{ height:1, background:C.border, margin:"4px 0 14px" }}/>
+                      <div style={base.label}>What stopped me?</div>
+                      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:6, marginBottom:14 }}>
+                        {STOPPERS.map(s=>{
+                          const active = tlog.stoppers?.includes(s.id);
+                          return (
+                            <button key={s.id} onClick={()=>toggleStopper(trackDate,s.id)}
+                              style={{ padding:"9px 12px", borderRadius:9,
+                                border:`1px solid ${active?C.green:C.border}`,
+                                background:active?C.greenDim:C.card, color:active?C.green:C.muted2,
+                                fontSize:11, fontWeight:active?600:400, cursor:"pointer", textAlign:"left" }}>
+                              {s.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
                 </>
               )}
 
