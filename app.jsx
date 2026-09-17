@@ -41,7 +41,7 @@ const STOPPERS = [
   { id: "timeran",     label: "Time ran out"              },
   { id: "calledsomeo", label: "Called someone"            },
   { id: "dontreally",  label: "Don't really want to bet"  },
-  { id: "gamblor",     label: "Gamblor"                   },
+  { id: "gamblor",     label: "Recognised Gamblor"                   },
   { id: "flyingblind", label: "Flying blind"              },
 ];
 
