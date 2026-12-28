@@ -157,6 +157,8 @@ function App() {
   const [tab, setTab]               = useState("dashboard");
   const [trackDate, setTrackDate]   = useState(todayKey());
   const [histPeriod, setHistPeriod] = useState("weekly");
+  const [cntPeriod, setCntPeriod]   = useState("7d");
+  const [cntType, setCntType]       = useState("all");
   const [setupDone, setSetupDone]   = useState(() => {
     try { return localStorage.getItem(SETUP_KEY) === "true"; } catch { return false; }
   });
@@ -963,6 +965,103 @@ function App() {
     );
   };
 
+  // ── COUNTS (inside Progress) ──────────────────────────────────────────────
+  const FAMILY_ALIAS = { family:"emotional" };
+  function countUsage(list, key, from, to, type) {
+    const counts = {}; list.forEach(i=>{ counts[i.id]=0; });
+    let d = from > START_DATE ? from : START_DATE;
+    while (d <= to && d <= TODAY) {
+      const log = logs[d];
+      if (log) {
+        const bet = !!(log.cats && log.cats.length > 0);
+        if (type==="all" || (type==="bet" && bet) || (type==="nobet" && !bet)) {
+          (log[key]||[]).forEach(id=>{ const k = FAMILY_ALIAS[id]||id; if (k in counts) counts[k]++; });
+        }
+      }
+      d = addDays(d,1);
+    }
+    return counts;
+  }
+  function resistedUrges(from, to) {
+    let total=0, strong=0, moderate=0, minor=0;
+    let d = from > START_DATE ? from : START_DATE;
+    while (d <= to && d <= TODAY) {
+      const log = logs[d];
+      if (log && log.urge && !(log.cats && log.cats.length > 0)) {
+        total++;
+        if (log.urgeStrength===3) strong++; else if (log.urgeStrength===2) moderate++; else if (log.urgeStrength===1) minor++;
+      }
+      d = addDays(d,1);
+    }
+    return { total, strong, moderate, minor };
+  }
+  function renderCounts() {
+    const per = { "7d":{from:addDays(TODAY,-6),label:"Last 7 days"}, "month":{from:monthStart,label:"This month"}, "year":{from:yearStart,label:"Year to date"} }[cntPeriod];
+    const from = per.from, to = TODAY;
+    const res = resistedUrges(from, to);
+    const block = (title, list, key, col) => {
+      const counts = countUsage(list, key, from, to, cntType);
+      const used = list.filter(i=>counts[i.id]>0).sort((a,b)=>counts[b.id]-counts[a.id]);
+      const unused = list.filter(i=>!counts[i.id]);
+      const max = used.length ? counts[used[0].id] : 1;
+      return (
+        <div key={title} style={{ marginBottom:14 }}>
+          <div style={base.label}>{title}</div>
+          <div style={base.card}>
+            {used.length===0 && <div style={{ fontSize:12, color:C.muted }}>None logged</div>}
+            {used.map((i,idx)=>(
+              <div key={i.id} style={{ padding:"7px 0", borderBottom:idx<used.length-1?`1px solid ${C.border}`:"none" }}>
+                <div style={{ display:"flex", alignItems:"center" }}>
+                  <div style={{ flex:1, fontSize:12, color:C.text }}>{i.label}</div>
+                  <div style={{ fontSize:12, fontWeight:700, color:col }}>{counts[i.id]}</div>
+                </div>
+                <div style={{ height:3, borderRadius:2, background:C.border, marginTop:5 }}>
+                  <div style={{ height:3, borderRadius:2, background:col, width:`${Math.round(counts[i.id]/max*100)}%` }}/>
+                </div>
+              </div>
+            ))}
+          </div>
+          {unused.length>0 && (
+            <div style={{ fontSize:10, color:C.muted, marginTop:6, lineHeight:1.5 }}>
+              Unused: {unused.map(i=>i.label).join(", ")}
+            </div>
+          )}
+        </div>
+      );
+    };
+    return (
+      <div style={{ marginTop:8 }}>
+        <div style={{ height:1, background:C.border, margin:"4px 0 14px" }}/>
+        <div style={{ fontSize:16, fontWeight:800, color:C.text, marginBottom:10 }}>Counts</div>
+        <div style={{ display:"flex", gap:6, marginBottom:8 }}>
+          {[["7d","7 days"],["month","Month"],["year","Year"]].map(([v,l])=>(
+            <button key={v} style={base.tabBtn(cntPeriod===v)} onClick={()=>setCntPeriod(v)}>{l}</button>
+          ))}
+        </div>
+        <div style={{ display:"flex", gap:6, marginBottom:14 }}>
+          {[["all","All days"],["bet","Bet days"],["nobet","Non-bet days"]].map(([v,l])=>(
+            <button key={v} style={base.tabBtn(cntType===v)} onClick={()=>setCntType(v)}>{l}</button>
+          ))}
+        </div>
+        <div style={{ ...base.card, marginBottom:14, borderColor:C.green }}>
+          <div style={{ fontSize:10, color:C.muted, textTransform:"uppercase", letterSpacing:"0.5px" }}>Urges without a bet · {per.label}</div>
+          <div style={{ display:"flex", alignItems:"baseline", gap:8, margin:"4px 0 6px" }}>
+            <div style={{ fontSize:28, fontWeight:800, color:C.green }}>{res.total}</div>
+            <div style={{ fontSize:12, color:C.muted2 }}>{res.total===1?"day":"days"} you felt the urge and didn't bet</div>
+          </div>
+          {res.total>0 && (
+            <div style={{ fontSize:11, color:C.muted2 }}>
+              Strong {res.strong} · Moderate {res.moderate} · Minor {res.minor}
+            </div>
+          )}
+        </div>
+        {block("Emotional triggers", TRIGGERS_EMOTIONAL, "triggers", C.red)}
+        {block("Gambling triggers", TRIGGERS_GAMBLING, "triggers", C.red)}
+        {block("What stopped me", STOPPERS, "stoppers", C.green)}
+      </div>
+    );
+  }
+
   // ── PROGRESS ──────────────────────────────────────────────────────────────
   const ProgressTab = () => {
     const periods = [
@@ -1037,6 +1136,7 @@ function App() {
               </div>
             );
           })}
+          {renderCounts()}
         </div>
       </>
     );
