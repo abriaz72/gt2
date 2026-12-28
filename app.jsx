@@ -41,8 +41,10 @@ const STOPPERS = [
   { id: "timeran",     label: "Time ran out"              },
   { id: "calledsomeo", label: "Called someone"            },
   { id: "dontreally",  label: "Don't really want to bet"  },
-  { id: "gamblor",     label: "Recognised Gamblor"                   },
+  { id: "gamblor",     label: "Gamblor"                   },
   { id: "flyingblind", label: "Flying blind"              },
+  { id: "leadstomore", label: "One bet leads to another"  },
+  { id: "healthyadult", label: "Awareness / healthy adult" },
 ];
 
 const START_DATE  = "2026-06-22";
